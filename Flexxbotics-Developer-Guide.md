@@ -1,4 +1,3 @@
-# Flexxbotics Developer Guide
 ### Devices, Transformers, APIs, and Runtime Concepts
 
 This guide describes the core architectural concepts of the **Flexxbotics platform**, including how **Devices**, **Transformers**, **Protocols**, **Scripts**, and **Adapters** work together inside the **FlexxCore runtime**.
