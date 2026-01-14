@@ -36,7 +36,7 @@ Devices represent physical or logical equipment, including:
 - Safety systems  
 - Cameras  
 - Inspection systems  
-- Complete workcells  
+- Complete work cells  
 
 ---
 
@@ -159,12 +159,12 @@ Device-to-layout assignment:
 Only **one device** should be marked as the **Primary Device**.
 
 The primary device:
-- Represents the main controller of a workcell
+- Represents the main controller of a work cell
 - Drives status events
-- Determines overall workcell status
+- Determines overall work cell status
 
 ---
 
-### Workcell Transformer
+### Work Cell Transformer
 
-A **Workcell Transformer** is a generic transformer use
+A **Work Cell Transformer** is a generic transformer use
