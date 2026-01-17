@@ -1,67 +1,48 @@
-← Back to the [Transformers Repository](../)
-
-# Flexxbotics Developer Guide
-### Devices, Transformers, APIs, and Runtime Concepts
-
-This guide describes the core architectural concepts of the **Flexxbotics platform**, including how **Devices**, **Transformers**, **Protocols**, **Scripts**, and **Adapters** work together inside the **FlexxCore runtime**.
+# Flexxbotics Developer Guide  
+**Devices, Transformers, APIs, and Runtime Concepts**
 
 ---
 
 ## 1. Core Architecture Overview & Studio
 
-Flexxbotics is built around **Devices** and **Transformers**, with supporting concepts such as **Extensions**, **Protocols**, **Scripts**, and **Adapters**.
+Flexxbotics is built around **Devices** and **Transformers**, with supporting concepts such as extensions, protocols, scripts, and adapters. Together, these components enable communication with equipment, runtime execution, visualization, and autonomous control.
 
-Together, these components enable:
-- Communication with industrial equipment
-- Runtime execution of automation logic
-- Visualization and monitoring
-- Autonomous and closed-loop control
+All of these entities are editable via the **Studio** development environment.
 
-All of these entities are fully editable through the **Studio** development environment.
-
-**Accessing Studio**
-- Open **Flexx Edge**
-- Top-right menu → **Devices & Transformers**
-- Select the **Studio** tab
+**Accessing Studio in Flexx Edge:**
+- Top right menu → **Devices & Transformers** → **Studio** tab
 
 ---
 
 ## 2. Devices
 
-### What Is a Device?
-
-A **Device** is the top-level runtime object created from the **Devices** screen in the Flexxbotics UI.
-
-Devices represent physical or logical equipment, including:
-- Robots  
-- PLCs  
-- Machines  
-- Safety systems  
-- Cameras  
-- Inspection systems  
-- Complete work cells  
-
----
+### What is a Device?
+A **Device** is the top-level runtime object created from the Devices screen in the Flexxbotics UI. Devices represent physical or logical equipment, including:
+- Robots
+- PLCs
+- Machines
+- Safety systems
+- Cameras
+- Inspection systems
+- Workcells
 
 ### Device Creation & Assignment
-
 Devices are created based on **Machine Model** options.
 
-Machine models define:
+Machine models determine:
 - Equipment OEM
 - Equipment model
 - Controller type
-- Which **Transformer** is used for communication
+- Which Transformer is used for communication
 
 ---
 
 ## 3. Machine Models
 
 ### Machine Model Definitions
+Machine models are defined in **JSON files** located in the `models` folder of a transformer.
 
-Machine models are defined in JSON files located in the transformer's `models` folder.
-
-Each machine model specifies:
+Each machine model JSON specifies:
 - OEM
 - Equipment model
 - Controller
@@ -73,103 +54,240 @@ Machine models act as the **configuration layer** that binds physical equipment 
 
 ## 4. Transformers
 
-### What Is a Transformer?
-
-A **Transformer** is the software component responsible for **communicating with equipment**.
-
----
+### What is a Transformer?
+A **Transformer** is the software component responsible for communicating with equipment.
 
 ### Transformer JSON
-
-Each transformer includes a JSON definition containing:
-- Transformer metadata
-- Python file name
-- Python class name
-
----
+Each transformer has a JSON definition that includes:
+- Metadata for the transformer
+- The Python file name
+- The Python class name
 
 ### Runtime Behavior
-
-When a device is created:
-- Its transformer is **assigned** to the device
-- The transformer is **instantiated** in the runtime environment
+When a device is created, an instance of its transformer is:
+- Assigned to the device
+- Instantiated in the runtime environment
 
 Transformer methods become execution points for:
 - Status reads
-- Variable reads and writes
+- Variable reads/writes
 - Commands
 - Polling logic
-- Additional automation behavior
+- And more
 
 ---
 
 ## 5. Extensions
 
-### What Are Extensions?
+### What are Extensions?
+**Extensions** are external software components that run outside the Flexxbotics runtime.
 
-**Extensions** are external software components that run **outside** the Flexxbotics runtime.
-
----
-
-### Common Characteristics
-
-Extensions are typically:
-- Installed on:
+**Common characteristics:**
+- Installed directly on:
   - Equipment controllers
-  - PCs controlling equipment
-- Implemented as servers
-- Used to translate native equipment data into the Flexxbotics API
-
----
+  - PCs controlling the equipment
+- Often implemented as servers
+- Translate native equipment data into the Flexxbotics API when needed
 
 ### When Extensions Are Used
-
-Extensions are commonly required when:
-- Native protocols are not externally exposed
-- Equipment communication is only available via:
-  - OEM APIs
-  - SDK-based software
-  - Third-party developer tools
-- Highly specific functionality is needed, such as:
-  - File manipulation
-  - TCP clients
-  - Custom data adapters
+Extensions are commonly used when:
+- Native equipment protocols are only accessible via OEM SDKs and APIs
+- Highly specific functionality is required (e.g., file manipulation, TCP clients)
 
 ---
 
 ## 6. Device Assignment to Layouts
 
 ### Machine Layouts
+Machine layouts are defined in **Flexx Control**.
 
-- Machine layouts are defined in **Flexx Control**
 - Equipment placed in a layout can be assigned a device
 
----
-
 ### Purpose
-
-Device-to-layout assignment:
 - Enables visualization of device status
 - Links runtime devices to physical cell layouts
-- Is primarily used for monitoring and UI representation
+- Used primarily for monitoring and UI representation
 
 ---
 
 ## 7. Key Concept: Primary Device & Polling
 
 ### Primary Device Concept
-
 Only **one device** should be marked as the **Primary Device**.
 
 The primary device:
-- Represents the main controller of a work cell
+- Represents the main controller of a workcell
 - Drives status events
-- Determines overall work cell status
+- Determines overall workcell status
+
+### Workcell Transformer
+A **Workcell Transformer** is a generic transformer used to coordinate multiple devices.
+
+- It can communicate with all other transformers that are defined and instantiated in the runtime.
+
+**Example:**  
+A workcell transformer may query both a robot and a safety PLC, combine their states, and determine the overall cell status.
+
+### Status Events
+- Generated only by the primary device
+- Appear in the **Events** tab on the Analytics page
+- Used for workcell-level monitoring and analytics
 
 ---
 
-### Work Cell Transformer
+## 8. Key Concept: Monitoring & Poll Interval
 
-A **Work Cell Transformer** is a generic transformer use
+### Poll Interval Configuration
+Monitoring allows a device to be polled at a fixed interval.
 
+**Typical usage:**
+- Only one device is polled
+- Usually the primary device
 
+### Polling Methods
+On each poll interval, the following transformer methods are called:
+- `_read_interval_data`
+- `_read_status`
+
+### Use Cases
+- Automated data collection
+- Closed-loop control
+- Status reconciliation
+- Autonomous logic execution
+
+### Best Practice
+Use a workcell transformer for polling logic so:
+- All cell-level logic resides in one place
+- Other transformers remain simple connectors
+
+---
+
+## 9. Protocols
+
+### What are Protocols?
+Protocols are reusable Python components used inside transformers to communicate with equipment.
+
+### Common Interface
+Most protocols implement four core methods:
+- `connect`
+- `disconnect`
+- `send`
+- `receive` (automatically invoked by `send`)
+
+Protocols abstract low-level communication details and enable consistent transformer implementations.
+
+---
+
+## 10. Key Concept: Device API & Transformer Method Mapping
+
+### Overview
+The **Device API** allows developers to directly interact with devices and test transformer logic.
+
+**Base URL:**
+- `<http://flexxcore.app.local:7081/api/v2e/devices/>`
+
+**API Browser:**
+- `<http://flexxcore.app.local:7081/api#/>`
+
+Each endpoint maps directly to a transformer method.
+
+### Key Endpoints
+
+| API Endpoint | Transformer Method |
+|--------------|-------------------|
+| `GET /api/v2e/devices/{device_id}/status` | `_read_status` |
+| `GET /api/v2e/devices/{device_id}/variables/{variable_name}` | `_read_variable` |
+| `PATCH /api/v2e/devices/{device_id}/variables/{variable_name}` | `_write_variable` |
+| `GET /api/v2e/devices/{device_id}/parameters/{parameter_name}` | `_read_parameter` |
+| `PATCH /api/v2e/devices/{device_id}/parameters/{parameter_name}` | `_write_parameter` |
+| `POST /api/v2e/devices/{device_id}/execute_command/{command_name}` | `execute_command_v2` |
+
+### Clarifier: Execute Command
+- Acts as a generic **catch-all** command endpoint
+- Logic is implemented inside `execute_command_v2`
+- Uses:
+  - `command_name` to select behavior
+  - `args` (JSON payload) to pass parameters
+
+### Listing Devices
+To retrieve all devices and their metadata:
+- `GET /api/v2e/devices`
+
+---
+
+## 11. External Communication to Flexxbotics: REST & Adapters
+
+### Direct REST Access
+Any system with REST capabilities can communicate directly with the Device API.
+
+### Adapters
+For devices without REST support, Adapters are used.
+
+#### TCP Adapter
+- Translates TCP socket communication into REST
+- Runs in a Docker container on port `7082`
+- Always available by default
+
+**TCP Adapter Message Format**
+```json
+{
+  "type": "GET | PATCH | POST",
+  "endpoint": "/api/v2e/devices/{device_id}/status",
+  "body": {}
+}
+```
+
+### Other Adapter Types
+- OPC-UA
+- Ethernet
+
+### Existing Extensions to Communicate via TCP to Flexxbotics
+Pre-written integrations are available for:
+- Universal Robots (URCap)
+- FANUC (KAREL)
+
+These reside in their respective transformer directories and use the adapter pattern.
+
+---
+
+## 12. Scripts
+
+### What are Scripts?
+Scripts are Python files executed inside the Flexxbotics runtime to perform higher-level tasks.
+
+### Common use cases
+- Custom operator workflows
+- Autonomous control loops
+- Closed-loop device coordination
+- Data-driven automation
+
+### Script Launching
+Scripts are launched via HMI controls and configured through the **Advanced** tab.
+
+### Core Script Components
+Scripts typically include:
+- **FlexxCoreClient** – API client for interacting with Flexxbotics
+- **FlexxGUI** – UI framework for building custom operator interfaces
+- **Main Script Class** – Main process logic and control flow
+
+### Script Execution Model
+- Scripts run in a **Script Executor Queue**
+- Only one script can run at a time
+
+Continuous applications must:
+- Encapsulate all logic in a single script
+- Manage loops and UI prompts internally
+
+**Example:**  
+The APC demo runs a continuous background loop and occasionally prompts operators through the Flexx GUI.
+
+---
+
+## 13. Recommended Design Patterns
+
+- Use workcell transformers for cell-level logic monitoring
+- Keep individual device transformers as thin connectors
+- Poll only the primary device
+- Centralize autonomous logic in:
+  - Workcell transformers
+  - Scripts (when UI or orchestration is required)
